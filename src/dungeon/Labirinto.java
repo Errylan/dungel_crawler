@@ -155,6 +155,21 @@ public class Labirinto {
                 && mapa[linhaMapa][colunaMapa] == 2;
     }
 
+    public int getAlturaMapa() {
+        return mapa.length;
+    }
+
+    public int getLarguraMapa() {
+        return mapa[0].length;
+    }
+
+    public int getValorCelula(int linha, int coluna) {
+        if (linha < 0 || linha >= mapa.length || coluna < 0 || coluna >= mapa[0].length) {
+            return 0;
+        }
+        return mapa[linha][coluna];
+    }
+
     // Método público que exibe o labirinto no console com cores para saída e início
     public void exibirLabirinto() {
         exibirLabirinto(null);
