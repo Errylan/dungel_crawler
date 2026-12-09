@@ -2,6 +2,7 @@ package dungeon;
 
 import javax.swing.*;
 import java.awt.*;
+import java.io.IOException;
 
 // Classe responsável por organizar e exibir toda a interface gráfica do jogo.
 public class InterfaceGrafica {
@@ -26,6 +27,7 @@ public class InterfaceGrafica {
     private long inicioPausa;
     private int movimentos;
     private String nomeJogador;
+    private final GerenciadorPontuacao gerenciador = new GerenciadorPontuacao();
 
     // Construtor responsável por preparar a janela e mostrar o menu inicial.
     public InterfaceGrafica() {
@@ -97,6 +99,11 @@ public class InterfaceGrafica {
         JButton tutorial = new JButton("Tutorial");
         tutorial.addActionListener(event -> mostrarTutorial());
         formulario.add(tutorial, c);
+
+        c.gridy++;
+        JButton pontuacoes = new JButton("Pontuações");
+        pontuacoes.addActionListener(event -> mostrarPontuacoes());
+        formulario.add(pontuacoes, c);
 
         painel.add(formulario);
         return painel;
@@ -228,7 +235,16 @@ public class InterfaceGrafica {
     private void finalizarPartida() {
         cronometro.stop();
         long tempo = obterTempoSegundos();
-        long pontuacao = Math.max(0, 1000 - movimentos * 10 - tempo);
+        long pontuacao = Math.max(0, 1000 - movimentos * 10L - tempo);
+        Pontuacao registro = new Pontuacao(nomeJogador,
+                dificuldade.getSelectedItem().toString(), movimentos, tempo, pontuacao);
+        try {
+            gerenciador.salvar(registro);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(janela,
+                    "Erro ao salvar a pontuação: " + e.getMessage(),
+                    "Erro", JOptionPane.ERROR_MESSAGE);
+        }
         JOptionPane.showMessageDialog(janela,
                 "Parabens, " + nomeJogador + "!\n"
                         + "Movimentos: " + movimentos + "\n"
@@ -273,6 +289,19 @@ public class InterfaceGrafica {
                         + "Vermelho: saida.\n"
                         + "Use P ou o botao Pausar para abrir o menu de pausa.",
                 "Tutorial", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void mostrarPontuacoes() {
+        try {
+            JTextArea area = new JTextArea(gerenciador.lerPontuacoes(), 12, 45);
+            area.setEditable(false);
+            JOptionPane.showMessageDialog(janela, new JScrollPane(area),
+                    "Histórico de pontuações", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(janela,
+                    "Erro ao carregar as pontuações: " + e.getMessage(),
+                    "Erro", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     // Classe interna responsável por desenhar o mapa e o jogador na tela.
