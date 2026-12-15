@@ -1,0 +1,20 @@
+Efeitos: Kenney (https://kenney.nl), CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Seleção por nomes e categorias, sem audição humana.
+
+hover.wav = interface-sounds/Audio/tick_001.ogg
+clique.wav = interface-sounds/Audio/click_001.ogg
+dificuldade.wav = interface-sounds/Audio/select_002.ogg
+iniciar.wav = rpg-audio/Audio/doorOpen_1.ogg
+movimento.wav = impact-sounds/Audio/footstep_concrete_001.ogg
+parede.wav = impact-sounds/Audio/impactGeneric_light_001.ogg
+pausa.wav = interface-sounds/Audio/minimize_001.ogg
+continuar.wav = interface-sounds/Audio/maximize_001.ogg
+salvar.wav = interface-sounds/Audio/confirmation_001.ogg
+vitoria.wav = music-jingles/Audio/8-Bit jingles/jingles_NES00.ogg
+Arquivos fornecidos pelo usuario; autoria e licencas nao verificadas. Confirmar permissao antes de publicar.
+menu.wav = the_field_of_dreams.wav
+facil.wav = dungeonmystic.wav
+medio.wav = dungeon.wav
+dificil.wav = dungeonfire.wav
+vitoria.wav = fanfarra MP3 fornecida pelo usuario
+vitoria_kenney.wav = jingle Kenney CC0 original (alternativa)

@@ -27,6 +27,7 @@ public class InterfaceGrafica {
     private long inicioPausa;
     private int movimentos;
     private String nomeJogador;
+    private final GerenciadorAudio audio = new GerenciadorAudio();
     private final GerenciadorPontuacao gerenciador = new GerenciadorPontuacao();
 
     // Construtor responsável por preparar a janela e mostrar o menu inicial.
@@ -45,6 +46,8 @@ public class InterfaceGrafica {
         janela.setContentPane(conteudo);
         janela.setLocationRelativeTo(null);
         janela.setVisible(true);
+        dificuldade.addActionListener(e -> audio.efeito("dificuldade"));
+        audio.musica("menu");
     }
 
     // Método público interno que monta o menu principal com nome e dificuldade.
@@ -92,24 +95,39 @@ public class InterfaceGrafica {
         c.fill = GridBagConstraints.HORIZONTAL;
 
         JButton novoJogo = new JButton("Novo jogo");
-        novoJogo.addActionListener(event -> iniciarJogo());
+        novoJogo.addActionListener(event -> { audio.efeito("clique"); iniciarJogo(); });
+        adicionarHover(novoJogo);
         formulario.add(novoJogo, c);
 
         c.gridy++;
         JButton tutorial = new JButton("Tutorial");
-        tutorial.addActionListener(event -> mostrarTutorial());
+        tutorial.addActionListener(event -> { audio.efeito("clique"); mostrarTutorial(); });
+        adicionarHover(tutorial);
         formulario.add(tutorial, c);
 
         c.gridy++;
         JButton pontuacoes = new JButton("Pontuações");
-        pontuacoes.addActionListener(event -> mostrarPontuacoes());
+        pontuacoes.addActionListener(event -> { audio.efeito("clique"); mostrarPontuacoes(); });
+        adicionarHover(pontuacoes);
         formulario.add(pontuacoes, c);
+
+        c.gridy++;
+        JButton configuracoes = new JButton("Configurações de áudio");
+        configuracoes.addActionListener(e -> { audio.efeito("clique"); mostrarConfiguracoesAudio(); });
+        adicionarHover(configuracoes);
+        formulario.add(configuracoes, c);
 
         painel.add(formulario);
         return painel;
     }
 
     // Cria os objetos da partida com base no nome e na dificuldade escolhidos.
+    private void adicionarHover(JButton botao) {
+        botao.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseEntered(java.awt.event.MouseEvent e) { audio.efeito("hover"); }
+        });
+    }
+
     private void iniciarJogo() {
         // Se o campo estiver vazio, a partida usa um nome padrão para o jogador.
         nomeJogador = campoNome.getText().trim();
@@ -128,6 +146,8 @@ public class InterfaceGrafica {
         JPanel telaJogo = criarTelaJogo();
         conteudo.add(telaJogo, "jogo");
         cards.show(conteudo, "jogo");
+        audio.efeito("iniciar");
+        audio.musica(dificuldadeEscolhida.name().toLowerCase(java.util.Locale.ROOT));
 
         inicioPartida = System.currentTimeMillis();
         cronometro = new Timer(250, event -> atualizarEstatisticas());
@@ -158,7 +178,8 @@ public class InterfaceGrafica {
         controles.add(orientacao, BorderLayout.WEST);
 
         JButton pausar = new JButton("Pausar");
-        pausar.addActionListener(event -> mostrarPausa());
+        pausar.addActionListener(event -> { audio.efeito("clique"); mostrarPausa(); });
+        adicionarHover(pausar);
         controles.add(pausar, BorderLayout.EAST);
         painel.add(controles, BorderLayout.SOUTH);
 
@@ -205,6 +226,7 @@ public class InterfaceGrafica {
     // Solicita o movimento ao jogador e verifica se ele chegou à saída.
     private void mover(char direcao) {
         if (jogador.tentarMover(direcao, labirinto)) {
+            audio.efeito("movimento");
             movimentos++;
             painelLabirinto.repaint();
             atualizarEstatisticas();
@@ -212,6 +234,8 @@ public class InterfaceGrafica {
             if (labirinto.ehSaida(jogador.getPosicaoAtual())) {
                 finalizarPartida();
             }
+        } else {
+            audio.efeito("parede");
         }
     }
 
@@ -234,17 +258,20 @@ public class InterfaceGrafica {
     // Para o cronômetro, calcula a pontuação e mostra o resultado final.
     private void finalizarPartida() {
         cronometro.stop();
+        audio.pararMusica();
         long tempo = obterTempoSegundos();
         long pontuacao = Math.max(0, 1000 - movimentos * 10L - tempo);
         Pontuacao registro = new Pontuacao(nomeJogador,
                 dificuldade.getSelectedItem().toString(), movimentos, tempo, pontuacao);
         try {
             gerenciador.salvar(registro);
+            audio.efeito("salvar");
         } catch (IOException e) {
             JOptionPane.showMessageDialog(janela,
                     "Erro ao salvar a pontuação: " + e.getMessage(),
                     "Erro", JOptionPane.ERROR_MESSAGE);
         }
+        audio.vitoria();
         JOptionPane.showMessageDialog(janela,
                 "Parabens, " + nomeJogador + "!\n"
                         + "Movimentos: " + movimentos + "\n"
@@ -253,6 +280,8 @@ public class InterfaceGrafica {
                 "Labirinto concluido",
                 JOptionPane.INFORMATION_MESSAGE);
         cards.show(conteudo, "menu");
+        audio.pararVitoria();
+        audio.musica("menu");
     }
 
     // Interrompe temporariamente o cronômetro e oferece opções ao jogador.
@@ -262,9 +291,12 @@ public class InterfaceGrafica {
         }
 
         cronometro.stop();
+        audio.pausar();
+        audio.efeito("pausa");
         inicioPausa = System.currentTimeMillis();
 
-        Object[] opcoes = {"Continuar", "Tutorial", "Sair da partida"};
+        Object[] opcoes = {"Continuar", "Tutorial", "Configurações de áudio", "Sair da partida"};
+        while (true) {
         int escolha = JOptionPane.showOptionDialog(janela,
                 "Jogo pausado", "Pausa", JOptionPane.DEFAULT_OPTION,
                 JOptionPane.INFORMATION_MESSAGE, null, opcoes, opcoes[0]);
@@ -272,16 +304,41 @@ public class InterfaceGrafica {
         if (escolha == 1) {
             mostrarTutorial();
         } else if (escolha == 2) {
+            mostrarConfiguracoesAudio();
+            continue;
+        } else if (escolha == 3) {
             tempoPausado += System.currentTimeMillis() - inicioPausa;
             cards.show(conteudo, "menu");
+        audio.pararVitoria();
+        audio.musica("menu");
             return;
         }
 
+        if (escolha == 1) continue;
+        break;
+        }
         tempoPausado += System.currentTimeMillis() - inicioPausa;
+        audio.efeito("continuar");
+        audio.continuar();
         cronometro.start();
     }
 
     // Exibe uma janela explicando os movimentos e os sinais do labirinto.
+    private void mostrarConfiguracoesAudio() {
+        JPanel painel = new JPanel(new GridLayout(0, 1, 8, 8));
+        JCheckBox musicas = new JCheckBox("Músicas de fundo", audio.musicasAtivas());
+        JCheckBox efeitos = new JCheckBox("Efeitos sonoros e fanfarra", audio.efeitosAtivos());
+        Runnable aplicar = () -> audio.configurar(musicas.isSelected(), efeitos.isSelected());
+        musicas.addActionListener(e -> aplicar.run());
+        efeitos.addActionListener(e -> aplicar.run());
+        JButton silenciar = new JButton("Silenciar tudo");
+        silenciar.addActionListener(e -> { musicas.setSelected(false); efeitos.setSelected(false); aplicar.run(); });
+        JButton restaurar = new JButton("Restaurar padrão");
+        restaurar.addActionListener(e -> { musicas.setSelected(true); efeitos.setSelected(true); aplicar.run(); });
+        painel.add(musicas); painel.add(efeitos); painel.add(silenciar); painel.add(restaurar);
+        JOptionPane.showMessageDialog(janela, painel, "Configurações de áudio", JOptionPane.PLAIN_MESSAGE);
+    }
+
     private void mostrarTutorial() {
         JOptionPane.showMessageDialog(janela,
                 "Use W, A, S e D ou as setas para mover.\n"

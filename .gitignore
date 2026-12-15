@@ -1,2 +1,4 @@
 target/
 pontuacoes.txt
+# Preferências locais do jogador
+configuracoes.properties
